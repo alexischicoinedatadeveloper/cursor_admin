@@ -77,6 +77,11 @@ export default function App() {
             {loading ? "Refreshing…" : "Refresh"}
           </button>
         </div>
+        {error && (
+          <div className="error" style={{ marginTop: "1rem", padding: "0.75rem 1rem", textAlign: "left" }}>
+            <p>Refresh failed: {error}</p>
+          </div>
+        )}
       </header>
 
       <StatsOverview

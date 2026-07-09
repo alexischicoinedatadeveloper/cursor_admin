@@ -1,3 +1,4 @@
+import "dotenv/config";
 import cors from "cors";
 import express from "express";
 
@@ -63,11 +64,28 @@ app.get("/api/members", async (_req, res) => {
 
 app.post("/api/spend", async (_req, res) => {
   try {
-    const data = await cursorFetch("/teams/spend", {
-      method: "POST",
-      body: JSON.stringify({}),
-    });
-    res.json(data);
+    const pageSize = 100;
+    let page = 1;
+    let totalPages = 1;
+    const teamMemberSpend: unknown[] = [];
+    let firstPage: Record<string, unknown> | null = null;
+
+    while (page <= totalPages) {
+      const data = (await cursorFetch("/teams/spend", {
+        method: "POST",
+        body: JSON.stringify({ page, pageSize }),
+      })) as Record<string, unknown> & {
+        teamMemberSpend: unknown[];
+        totalPages: number;
+      };
+
+      if (page === 1) firstPage = data;
+      teamMemberSpend.push(...data.teamMemberSpend);
+      totalPages = data.totalPages;
+      page++;
+    }
+
+    res.json({ ...firstPage, teamMemberSpend });
   } catch (error) {
     res.status(500).json({ error: String(error) });
   }
@@ -77,16 +95,34 @@ app.post("/api/daily-usage", async (req, res) => {
   try {
     const endDate = Date.now();
     const startDate = endDate - 7 * 24 * 60 * 60 * 1000;
-    const data = await cursorFetch("/teams/daily-usage-data", {
-      method: "POST",
-      body: JSON.stringify({
-        startDate: req.body.startDate ?? startDate,
-        endDate: req.body.endDate ?? endDate,
-        page: req.body.page ?? 1,
-        pageSize: req.body.pageSize ?? 100,
-      }),
-    });
-    res.json(data);
+    const pageSize = req.body.pageSize ?? 100;
+    let page = 1;
+    let totalPages = 1;
+    const data: unknown[] = [];
+    let period: { startDate: number; endDate: number } | undefined;
+
+    while (page <= totalPages) {
+      const response = (await cursorFetch("/teams/daily-usage-data", {
+        method: "POST",
+        body: JSON.stringify({
+          startDate: req.body.startDate ?? startDate,
+          endDate: req.body.endDate ?? endDate,
+          page,
+          pageSize,
+        }),
+      })) as {
+        data: unknown[];
+        period: { startDate: number; endDate: number };
+        pagination?: { totalPages: number };
+      };
+
+      data.push(...response.data);
+      period = response.period;
+      totalPages = response.pagination?.totalPages ?? 1;
+      page++;
+    }
+
+    res.json({ data, period });
   } catch (error) {
     res.status(500).json({ error: String(error) });
   }
