@@ -6,8 +6,12 @@ export interface TeamMember {
   role: TeamRole
 }
 
+interface TeamMemberRecord extends TeamMember {
+  isRemoved?: boolean
+}
+
 interface TeamMembersResponse {
-  teamMembers?: TeamMember[]
+  teamMembers?: TeamMemberRecord[]
 }
 
 /**
@@ -40,5 +44,5 @@ export async function fetchTeamMembers(
   }
 
   const data = (await res.json()) as TeamMembersResponse
-  return data.teamMembers ?? []
+  return (data.teamMembers ?? []).filter((m) => !m.isRemoved)
 }

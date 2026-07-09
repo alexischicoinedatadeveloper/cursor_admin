@@ -30,9 +30,9 @@ function App() {
 
   const roleCounts = useMemo(() => {
     const counts = new Map<string, number>()
-    for (const m of members) counts.set(m.role, (counts.get(m.role) ?? 0) + 1)
+    for (const m of filtered) counts.set(m.role, (counts.get(m.role) ?? 0) + 1)
     return [...counts.entries()].sort((a, b) => b[1] - a[1])
-  }, [members])
+  }, [filtered])
 
   async function handleFetchApi() {
     setLoading(true)
@@ -132,12 +132,18 @@ function App() {
 
       {members.length === 0 ? (
         <div className="empty">
-          <p>No team members loaded yet.</p>
-          <p className="empty-hint">
-            Click <strong>Fetch from API</strong> to load your team from the
-            Cursor Team API, or <strong>Load sample data</strong> to explore the
-            interface.
-          </p>
+          {source === 'none' ? (
+            <>
+              <p>No team members loaded yet.</p>
+              <p className="empty-hint">
+                Click <strong>Fetch from API</strong> to load your team from the
+                Cursor Team API, or <strong>Load sample data</strong> to
+                explore the interface.
+              </p>
+            </>
+          ) : (
+            <p>No members in this team.</p>
+          )}
         </div>
       ) : (
         <table className="members">
